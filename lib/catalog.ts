@@ -8,3 +8,10 @@ export function brazilNow(){const p=Object.fromEntries(new Intl.DateTimeFormat('
 export function isOpenDate(date:string){if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;const d=new Date(date+'T12:00:00-03:00');return !isNaN(d.getTime())&&d.toISOString().slice(0,10)===date&&date>=brazilNow().date&&date>='2026-01-01';}
 export function isValidSlot(date:string,time:string){const now=brazilNow();return isOpenDate(date)&&slots.includes(time)&&(date>now.date||time>now.time);}
 export function nextOpenDate(){let d=new Date(brazilNow().date+'T12:00:00-03:00');for(let i=0;i<8;i++){const date=d.toISOString().slice(0,10);if(isOpenDate(date)&&slots.some(t=>isValidSlot(date,t)))return date;d.setDate(d.getDate()+1);}return d.toISOString().slice(0,10);}
+
+export function bookingServices(ids:unknown){
+ if(!Array.isArray(ids)||!ids.length||ids.length>services.length)return null;
+ const items=services.filter(item=>ids.includes(item.id));
+ if(items.length!==ids.length)return null;
+ return {id:items.map(item=>item.id).join(','),name:items.map(item=>item.name).join(' + '),price:items.reduce((sum,item)=>sum+item.price,0)};
+}

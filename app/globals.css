@@ -72,3 +72,5 @@
  .hero-copy p{font-size:clamp(18px,2.3vw,31px);letter-spacing:-.035em}
  .hero-image{top:clamp(164px,17vw,230px);height:calc(100% - clamp(164px,17vw,230px));object-fit:contain;object-position:center bottom}
 }
+
+.services-grid + button{margin-top:24px}.service-card[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}.cart-review{max-width:580px;margin-top:16px;padding:20px;border:1px solid #777;border-radius:12px}.cart-review>div{display:flex;justify-content:space-between;align-items:center;padding:8px 0}.cart-review button{background:transparent;color:inherit;border:0;padding:8px}.cart-review .button{margin-top:12px}

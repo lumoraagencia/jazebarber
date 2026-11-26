@@ -1,4 +1,4 @@
-import {getStore} from '@netlify/blobs';import {allServices,isOpenDate,isValidSlot,slots} from '../../lib/catalog';
+import {getStore} from '@netlify/blobs';import {bookingServices,isOpenDate,isValidSlot,slots} from '../../lib/catalog';
 const reply=(data:any,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const hash=async(t:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))).map(x=>x.toString(16).padStart(2,'0')).join('');
 export async function handle(request:Request,store:any){
@@ -9,7 +9,7 @@ export async function handle(request:Request,store:any){
  if(Number(request.headers.get('content-length')||0)>4096)return reply({error:'Dados inválidos.'},413);
  let b:any;try{b=await request.json();}catch{return reply({error:'Dados inválidos.'},400);}if(!b||typeof b!=='object')return reply({error:'Dados inválidos.'},400);
  if(route==='bookings'){
-  const service=allServices.find(x=>x.id===b.serviceId),name=typeof b.name==='string'?b.name.trim():'',phone=typeof b.phone==='string'?b.phone.replace(/\D/g,''):'';
+  const service=bookingServices(b.serviceIds??[b.serviceId]),name=typeof b.name==='string'?b.name.trim():'',phone=typeof b.phone==='string'?b.phone.replace(/\D/g,''):'';
   if(!service||name.length<2||name.length>80||!/^\d{10,11}$/.test(phone)||typeof b.date!=='string'||typeof b.time!=='string'||!isValidSlot(b.date,b.time))return reply({error:'Confira o serviço, a data, o horário e seus dados.'},400);
   const key=`slots/${b.date}/${b.time}`,old=await store.getWithMetadata(key,{type:'json'});if(old&&!old.data.cancelled)return reply({error:'Esse horário acabou de ser reservado. Escolha outro.'},409);
   const id=crypto.randomUUID(),token=crypto.randomUUID()+crypto.randomUUID().replaceAll('-',''),cancelHash=await hash(token);const record={id,date:b.date,time:b.time,serviceId:service.id,name,phone,cancelHash,createdAt:Date.now(),cancelled:false};
