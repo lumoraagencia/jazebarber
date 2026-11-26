@@ -74,3 +74,4 @@
 }
 
 .services-grid + button{margin-top:24px}.service-card[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}.cart-review{max-width:580px;margin-top:16px;padding:20px;border:1px solid #777;border-radius:12px}.cart-review>div{display:flex;justify-content:space-between;align-items:center;padding:8px 0}.cart-review button{background:transparent;color:inherit;border:0;padding:8px}.cart-review .button{margin-top:12px}
+.header-destination{display:flex;align-items:center;gap:6px;margin-left:auto}.header-map{display:grid;place-items:center;align-self:stretch;min-width:36px;border:1px solid #555;color:white}.header-map:hover,.header-map:focus-visible{color:black;background:white}
