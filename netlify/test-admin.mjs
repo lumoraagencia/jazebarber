@@ -87,6 +87,16 @@ try{
   const membership=(await state()).clients[0].memberships[0];
   await api('admin/membership',{cookie:admin,body:{phone,deactivate:membership.id}});
   assert.equal((await api('quote',{body:booking,cookie:vip})).data.vip,false);
+  const ready=(await api('catalog')).data.plans.find(p=>p.id===plan.id);
+  assert.equal(ready.cents,9990);
+  assert.deepEqual(ready.services,[added.id]);
+  const readyRequest={name:'Cliente Plano Pronto',phone:'71999990005',planId:ready.id,expectedCents:9990};
+  await api('vip/apply',{body:{...readyRequest,expectedCents:100},expect:409});
+  const bought=(await api('vip/apply',{body:readyRequest,expect:201})).data;
+  assert.equal(bought.cents,9990);
+  assert.deepEqual(bought.services,[added.name]);
+  assert.equal(bought.planName,ready.name);
+  assert.equal((await state()).requests.find(r=>r.id===bought.id).plan.id,ready.id);
   const applicant={name:'Cliente do Pacote',phone:'71999990002',services:[original.id],expectedCents:8508};
   const application=(await api('vip/apply',{body:applicant,expect:201})).data;
   assert.equal(application.cents,8508);

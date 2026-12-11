@@ -206,6 +206,7 @@ function Vip({data,save,generate}:{data:Data;generate:(phone:string,done:(code:s
     {pending.length>0&&<div className="admin-editor"><h3>Pedidos Seja VIP</h3>
       <ul className="admin-list">{pending.map(request=><li key={request.id}>
         <div><strong>{request.name}</strong><small>{request.phone} · {money(request.plan.cents/100)}/mês · Pagamento pendente</small>
+          <small>{request.plan.name}</small>
           <small>{request.plan.services.map(id=>data.services.find(service=>service.id===id)?.name??id).join(', ')}</small></div>
         <button onClick={()=>save('vip-approve',{id:request.id})}>Confirmar pagamento e ativar</button>
       </li>)}</ul>
@@ -220,7 +221,7 @@ function Vip({data,save,generate}:{data:Data;generate:(phone:string,done:(code:s
       <strong>Serviços incluídos</strong><Options>{data.services.filter(s=>!s.archived||selected?.services.includes(s.id)).map(s=><label className="admin-check" key={s.id}>
         <input type="checkbox" name="services" value={s.id} defaultChecked={selected?.services.includes(s.id)}/>{s.name}
       </label>)}</Options>
-      <label className="admin-check"><input type="checkbox" name="active" defaultChecked={selected?.active??true}/> Aceitar novas assinaturas</label>
+      <label className="admin-check"><input type="checkbox" name="active" defaultChecked={selected?.active??true}/> Mostrar no Seja Vip e aceitar novas assinaturas</label>
       <div className="admin-actions"><button>Salvar plano</button><button type="button" className="admin-secondary" onClick={()=>setPlan(null)}>Cancelar</button></div>
     </form>}
     <ul className="admin-list">{data.plans.map(p=><li key={p.id}><div><strong>{p.name}</strong><small>{money(p.cents/100)}/mês · {p.active?'Ativo':'Inativo'}</small></div><button className="admin-secondary" onClick={()=>setPlan(p)}>Editar plano</button></li>)}</ul>

@@ -204,7 +204,9 @@ export async function management(request:Request,store:Store, route:string,locke
   }
   const {state,etag}=await readState(store);
   if (route==='catalog' && request.method==='GET') {
-    return reply({services:state.services.filter(s=>s.active),blocked:state.blocked.filter(isOpenDate),verification:true});
+    const services=state.services.filter(s=>s.active);
+    const plans=state.plans.filter(plan=>plan.active&&plan.services.length&&plan.services.every(id=>services.some(s=>s.id===id)));
+    return reply({services,plans,blocked:state.blocked.filter(isOpenDate),verification:true});
   }
   const admin = await session(store,request,'jaze_admin');
   const authorized = admin && admin.password === digest(state.password ?? '');
@@ -259,16 +261,20 @@ export async function management(request:Request,store:Store, route:string,locke
       requireInput(name.split(/\s+/).length>=2,'Informe seu nome completo.');
       const phone=normalizePhone(body.phone);
       requireInput(phone,'Informe o WhatsApp com DDD.');
-      requireInput(Array.isArray(body.services) && body.services.length>0 && body.services.length<=100,'Escolha os serviços do plano.');
-      const items=state.services.filter(s=>s.active&&body.services.includes(s.id));
-      requireInput(items.length===new Set(body.services).size,'Um serviço saiu do catálogo. Atualize a página.');
-      const price=vipMonthlyCents(items.map(s=>s.cents));
+      const preset=typeof body.planId==='string'&&state.plans.find(p=>p.id===body.planId&&p.active);
+      if(body.planId)requireInput(preset,'Este plano saiu do catálogo. Atualize a página.',409);
+      const ids=preset ? preset.services : body.services;
+      requireInput(Array.isArray(ids) && ids.length>0 && ids.length<=100,'Escolha os serviços do plano.');
+      const items=state.services.filter(s=>s.active&&ids.includes(s.id));
+      requireInput(items.length===new Set(ids).size,'Um serviço saiu do catálogo. Atualize a página.',409);
+      const price=preset ? preset.cents : vipMonthlyCents(items.map(s=>s.cents));
       requireInput(price===body.expectedCents,'O valor mudou. Atualize a página para conferir o novo total.',409);
-      const plan:Plan={id:randomUUID(),name:'Seja VIP',description:'Até quatro usos de cada serviço no mês',cents:price,
+      const plan:Plan=preset || {id:'custom-'+randomUUID(),name:'Seja VIP',description:'Até quatro usos de cada serviço no mês',cents:price,
         active:true,services:items.map(s=>s.id),monthlyOffer:true};
       const requests=state.requests??=[];
       let entry=requests.find(r=>r.phone===phone&&r.status==='pending'&&r.plan.cents===price&&
-        r.plan.services.join(',')===plan.services.join(','));
+        r.plan.services.join(',')===plan.services.join(',')&&
+        (preset?r.plan.id===preset.id:!state.plans.some(p=>p.id===r.plan.id)));
       if(!entry){
         await throttle(store,request,route,8,phone);
         entry={id:randomUUID(),name,phone,plan,created:Date.now(),status:'pending'};
@@ -281,7 +287,7 @@ export async function management(request:Request,store:Store, route:string,locke
         requests[requests.findIndex(r=>r.id===entry!.id)]=entry;
         await save(store,state,etag);
       }
-      return reply({name,phone,cents:price,services:items.map(s=>s.name),id:entry.id},201);
+      return reply({name,phone,cents:price,services:items.map(s=>s.name),id:entry.id,planName:plan.name,monthlyOffer:!!plan.monthlyOffer},201);
     }
     case 'vip/check': {
       const phone=normalizePhone(body.phone);
