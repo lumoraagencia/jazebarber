@@ -55,7 +55,15 @@ export default function VipOffer(){
   return <main className="vip-offer">
     <header><a href="/"><ArrowLeft size={18}/> Voltar ao site</a><img src="/logo.jpg" alt="Jaze Barber" width="52" height="52"/></header>
     <h1>Seja Vip</h1>
-    <p>Escolha um plano pronto ou monte seu pacote com quatro sessões por serviço e <strong className="vip-discount">11% de desconto</strong>.</p>
+    <p>Escolha um plano pronto ou monte seu pacote mensal.</p>
+    <section className="vip-benefits" aria-labelledby="vip-benefits-title">
+      <h2 id="vip-benefits-title">Vantagens de ser VIP</h2>
+      <ul>
+        <li><strong>Atendimento prioritário</strong><p>Com o telefone verificado, você tem prioridade na fila de encaixes. Com horário marcado, seu atendimento segue a hora reservada.</p></li>
+        <li><strong>Agendamento flexível</strong><p>Escolha qualquer horário disponível. Se o horário desejado estiver ocupado, entre na fila prioritária para uma vaga.</p></li>
+        <li><strong>11% de desconto</strong><p>O desconto vale para todos os serviços que você adicionar ao seu pacote personalizado, com quatro sessões por serviço no mês.</p></li>
+      </ul>
+    </section>
     <div className="vip-offer-layout">
       <div className="vip-options">
       {plans.length>0&&<fieldset className="vip-ready"><legend>Planos prontos</legend>
