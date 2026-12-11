@@ -9,7 +9,7 @@ const token = () => randomBytes(32).toString('hex');
 const key = 'management/v1';
 const provisioningKey=createPublicKey({key:Buffer.from('MCowBQYDK2VwAyEALPXaaKktPiKy/ol3ZMcyXeIW2X01rTHM2waLedGzprU=','base64'),format:'der',type:'spki'});
 const adminEmail = 'jazebrasil22@gmail.com';
-type Service = {id:string; name:string; short:string; description:string; cents:number; image:string; active:boolean};
+type Service = {id:string; name:string; short:string; description:string; cents:number; image:string; active:boolean; archived?:boolean};
 type Plan = {id:string; name:string; description:string; cents:number; active:boolean; services:string[]; monthlyOffer?:boolean};
 type Membership = {id:string; plan:Plan; starts:string; ends:string; active:boolean};
 type Client = {phone:string; name:string; memberships:Membership[]};
@@ -372,8 +372,15 @@ export async function management(request:Request,store:Store, route:string,locke
       await store.setJSON(vipCodeKey(phone),{hash:digest(phone+':'+code),until:Date.now()+15*60*1000});
       return reply({code});
     }
+    case 'admin/service-delete': {
+      const service=state.services.find(s=>s.id===body.id && !s.archived);
+      if(!service)throw new RequestError('Serviço não encontrado.',404);
+      service.archived=true;
+      service.active=false;
+      break;
+    }
     case 'admin/service': {
-      const old=state.services.find(s=>s.id===body.id);
+      const old=state.services.find(s=>s.id===body.id&&!s.archived);
       requireInput(!body.id || old,'Serviço não encontrado.',404);
       const service:Service={id:old?.id ?? randomUUID(),name:text(body.name,100,2),
         short:text(body.short,30,1),description:text(body.description,280),cents:cents(body.cents),

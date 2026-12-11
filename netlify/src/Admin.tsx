@@ -3,7 +3,7 @@ import {ArrowUpRight,CalendarDays,Scissors,Users} from 'lucide-react';
 import {brazilNow,money} from './lib/catalog';
 import './admin.css';
 
-type Service={id:string;name:string;short:string;description:string;cents:number;image:string;active:boolean};
+type Service={id:string;name:string;short:string;description:string;cents:number;image:string;active:boolean;archived?:boolean};
 type Plan={id:string;name:string;description:string;cents:number;services:string[];active:boolean};
 type Client={name:string;phone:string;memberships:{id:string;plan:Plan;starts:string;ends:string;active:boolean}[]};
 type VipRequest={id:string;name:string;phone:string;status:'pending'|'approved';plan:Plan};
@@ -96,7 +96,7 @@ export default function Admin(){
           <button className="admin-secondary" key={name} aria-current={tab===i?'page':undefined} onClick={()=>{setTab(i);setMessage('');setError('');}}><Icon size={18}/>{name}</button>
         )}</nav>
         <fieldset disabled={busy} className="admin-section">
-          {tab===0&&<Catalog data={data} save={(body,done)=>run(async()=>{await save('service',body);done();},'Serviço salvo no catálogo.')}/>}
+          {tab===0&&<Catalog data={data} remove={(id,done)=>run(async()=>{await save('service-delete',{id});done();},'Serviço excluído do catálogo.')} save={(body,done)=>run(async()=>{await save('service',body);done();},'Serviço salvo no catálogo.')}/>}
           {tab===1&&<Agenda data={data} remove={id=>run(()=>save('waitlist-remove',{id}),'Registro retirado da fila.')} save={(body,confirm)=>run(async()=>{
             try{await save('agenda',body);}
             catch(error){if(error instanceof ApiError && error.data.reservations){confirm(error.data.reservations);throw new Error('Revise os horários reservados antes de bloquear.');}throw error;}
@@ -109,12 +109,13 @@ export default function Admin(){
   </div>;
 }
 
-function Catalog({data,save}:{data:Data;save:(body:unknown,done:()=>void)=>void}){
+function Catalog({data,save,remove}:{data:Data;remove:(id:string,done:()=>void)=>void;save:(body:unknown,done:()=>void)=>void}){
   const [edit,setEdit]=useState<Service|'new'|null>(null);
+  const [confirmDelete,setConfirmDelete]=useState(false);
   const [photo,setPhoto]=useState('');
   const [error,setError]=useState('');
   const selected=edit && edit!=='new'?edit:undefined;
-  function open(service:Service|'new'|null){setPhoto('');setError('');setEdit(service);}
+  function open(service:Service|'new'|null){setPhoto('');setError('');setConfirmDelete(false);setEdit(service);}
   return <section><div className="admin-title"><h2>Catálogo</h2><button onClick={()=>open('new')}>Novo serviço</button></div>
     {edit&&<form key={selected?.id??'new'} className="admin-form admin-editor" onSubmit={submit(values=>{
       if(!selected&&!photo){setError('Escolha uma foto.');return;}
@@ -134,9 +135,17 @@ function Catalog({data,save}:{data:Data;save:(body:unknown,done:()=>void)=>void}
       {(photo||selected?.image)&&<img className="admin-preview" src={photo||selected?.image} alt="Prévia da foto do catálogo"/>}
       {error&&<p role="alert">{error}</p>}
       <label className="admin-check"><input type="checkbox" name="active" defaultChecked={selected?.active??true}/> Disponível para agendamento</label>
-      <div className="admin-actions"><button disabled={!!error}>Salvar serviço</button><button type="button" className="admin-secondary" onClick={()=>open(null)}>Cancelar</button></div>
+      <div className="admin-actions"><button disabled={!!error}>Salvar serviço</button><button type="button" className="admin-secondary" onClick={()=>open(null)}>Cancelar</button>
+        {selected&&!confirmDelete&&<button type="button" className="admin-secondary" onClick={()=>setConfirmDelete(true)}>Excluir serviço</button>}
+      </div>
+      {selected&&confirmDelete&&<div><p>Excluir {selected.name}? O serviço sairá do catálogo. As reservas existentes serão mantidas.</p>
+        <div className="admin-actions">
+          <button type="button" onClick={()=>remove(selected.id,()=>open(null))}>Confirmar exclusão</button>
+          <button type="button" className="admin-secondary" onClick={()=>setConfirmDelete(false)}>Voltar à edição</button>
+        </div>
+      </div>}
     </form>}
-    <ul className="admin-list">{data.services.map(service=><li key={service.id}>
+    <ul className="admin-list">{data.services.filter(service=>!service.archived).map(service=><li key={service.id}>
       <img src={service.image} alt="" loading="lazy"/><div><strong>{service.name}</strong><small>{money(service.cents/100)} · {service.active?'Ativo':'Pausado'}</small></div>
       <button className="admin-secondary" onClick={()=>open(service)} aria-label={'Editar '+service.name}>Editar</button>
     </li>)}</ul>
@@ -208,7 +217,7 @@ function Vip({data,save,generate}:{data:Data;generate:(phone:string,done:(code:s
       <div className="admin-columns"><label>Nome do plano<input name="name" defaultValue={selected?.name} required maxLength={100}/></label>
         <label>Mensalidade em reais<input name="price" type="number" min="0" step="0.01" defaultValue={selected?selected.cents/100:''} required/></label></div>
       <label>Descrição<input name="description" defaultValue={selected?.description} maxLength={280}/></label>
-      <strong>Serviços incluídos</strong><Options>{data.services.map(s=><label className="admin-check" key={s.id}>
+      <strong>Serviços incluídos</strong><Options>{data.services.filter(s=>!s.archived||selected?.services.includes(s.id)).map(s=><label className="admin-check" key={s.id}>
         <input type="checkbox" name="services" value={s.id} defaultChecked={selected?.services.includes(s.id)}/>{s.name}
       </label>)}</Options>
       <label className="admin-check"><input type="checkbox" name="active" defaultChecked={selected?.active??true}/> Aceitar novas assinaturas</label>

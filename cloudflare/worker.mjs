@@ -1,6 +1,6 @@
 const backend='https://jazebarber.netlify.app';
 const gets=/^\/api\/(?:availability|catalog|admin\/state|photo\/[a-f0-9]{64})$/;
-const posts=/^\/api\/(?:bookings|cancel|quote|waitlist|vip\/(?:check|apply)|admin\/(?:login|logout|password|service|vip-code|vip-approve|waitlist-remove|agenda|plan|client|membership))$/;
+const posts=/^\/api\/(?:bookings|cancel|quote|waitlist|vip\/(?:check|apply)|admin\/(?:login|logout|password|service|service-delete|vip-code|vip-approve|waitlist-remove|agenda|plan|client|membership))$/;
 
 export default {async fetch(request,env){
   const url=new URL(request.url);

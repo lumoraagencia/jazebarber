@@ -110,6 +110,12 @@ try{
   assert.equal((await api('quote',{cookie:applicantCookie,body:fifth})).data.price,23.9);
   await api('cancel',{body:{id:new URL(reserved[0].cancelUrl).searchParams.get('id')}});
   assert.equal((await api('quote',{cookie:applicantCookie,body:fifth})).data.price,0);
+  await api('admin/service-delete',{body:{id:original.id},expect:401});
+  await api('admin/service-delete',{cookie:admin,body:{id:original.id}});
+  assert.equal((await state()).services.find(s=>s.id===original.id).archived,true);
+  assert.ok(!(await api('catalog')).data.services.some(s=>s.id===original.id));
+  await api('quote',{body:packageBooking,cookie:applicantCookie,expect:422});
+  assert.ok((await api('availability?date='+waitDate)).data.occupied.includes('09:00'));
   console.log('API: first login, access control, catalog and photos, date blocks, booking/cancellation, verified VIP and plan snapshot passed.');
 }finally{
   await new Promise(resolve=>server.close(resolve));
