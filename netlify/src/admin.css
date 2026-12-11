@@ -1,0 +1,61 @@
+ .jaze-admin {
+  --admin-line:#343434;
+  --admin-muted:#b7b5b2;
+  min-height:100vh;
+  background:#101010;
+  color:#f3f2ef;
+  color-scheme:dark;
+  font: 1rem/1.5 Manrope,Arial,sans-serif;
+}
+.jaze-admin :focus-visible {outline:2px solid #9dbfff;outline-offset:3px}
+.jaze-admin :disabled {opacity:.45;cursor:not-allowed}
+.admin-header {display:flex;align-items:center;gap:.85rem;padding:1rem max(1rem,calc((100% - 68rem)/2));border-bottom:1px solid var(--admin-line);background:#171717}
+.admin-header img {object-fit:cover;border-radius:6px}
+.admin-header h1 {font-size:1.1rem;margin:0 auto 0 0;white-space:nowrap}
+.admin-header a {display:flex;align-items:center;gap:.25rem;font-size:.875rem}
+.admin-content {max-width:70rem;margin:auto;padding:1.25rem 1rem 4rem}
+.admin-access {max-width:29rem;padding-top:clamp(2rem,10vh,6rem)}
+.admin-content h2 {font-size:1.7rem;line-height:1.25;margin:0 0 .65rem}
+.admin-content h3 {font-size:1.15rem;margin:0}
+.admin-content p {color:var(--admin-muted)}
+.admin-feedback p {margin:0 0 .8rem;color:#b6e6c7}
+.admin-feedback [role=alert],.admin-editor [role=alert] {color:#ffc2b9}
+.admin-nav,.admin-actions,.admin-title {display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
+.admin-nav {margin-bottom:1.35rem;padding-bottom:.9rem;border-bottom:1px solid var(--admin-line)}
+.admin-nav button {display:inline-flex;align-items:center;gap:.45rem}
+.admin-title {justify-content:space-between;margin:1rem 0}
+.admin-title h2 {margin:0}
+.admin-section {padding:0;margin:0;border:0;min-width:0}
+.jaze-admin button {background:#a92525;color:white;border:1px solid transparent;border-radius:6px;padding:.55rem .85rem;min-height:44px;font-weight:700;cursor:pointer}
+.jaze-admin button:hover:not(:disabled) {background:#c52e2e}
+.jaze-admin .admin-secondary {background:#242424;border-color:#454545;color:#f3f2ef}
+.jaze-admin .admin-secondary:hover:not(:disabled) {background:#333}
+.jaze-admin button[aria-current=page],.jaze-admin button[aria-pressed=true] {background:#4b2224;border-color:#f36f6c}
+.admin-form {display:grid;gap:.85rem}
+.admin-form label {display:grid;gap:.3rem;font-size:.9rem;font-weight:650;min-width:0}
+.admin-form input,.admin-form select {box-sizing:border-box;min-width:0;width:100%;min-height:44px;padding:.6rem .7rem;background:#1c1c1c;border:1px solid #585858;border-radius:6px;color:inherit;font:inherit}
+.admin-form input[type=file] {padding:.4rem}
+.admin-form .admin-check {display:flex;align-items:center;gap:.5rem;min-height:36px}
+.admin-form .admin-check input {width:1.15rem;min-height:auto;height:1.15rem;accent-color:#e65f5a}
+.admin-editor,.admin-login,.admin-calendar {max-width:47rem;background:#181818;border:1px solid var(--admin-line);border-radius:12px;padding:1rem;margin:.85rem 0}
+.admin-editor h3 {margin:1rem 0 .55rem}
+.admin-code-link {display:inline-flex;align-items:center;gap:.35rem;text-decoration:underline;font-size:.9rem}
+.admin-columns,.admin-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.admin-list {list-style:none;padding:0;margin:.8rem 0 1.3rem;max-width:47rem}
+.admin-list li {display:flex;align-items:center;gap:.7rem;border-bottom:1px solid var(--admin-line);padding:.65rem 0}
+.admin-list li div {flex:1;min-width:0;overflow-wrap:anywhere}
+.admin-list small {display:block;color:var(--admin-muted)}
+.admin-list img,.admin-preview {object-fit:cover;background:#252525;border-radius:6px}
+.admin-list img {width:46px;height:46px}
+.admin-preview {width:120px;height:120px}
+.admin-calendar {max-width:32rem}
+.admin-calendar-heading {display:flex;justify-content:space-between;align-items:center;gap:.3rem;text-align:center;margin-bottom:.6rem}
+.admin-calendar-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;text-align:center;font-variant-numeric:tabular-nums}
+.admin-calendar-grid button {padding:0}
+.admin-calendar-grid button[data-blocked=true] {text-decoration:line-through;color:#ffc2b9}
+@media(max-width:480px){
+  .admin-columns,.admin-options {grid-template-columns:1fr}
+  .admin-header {gap:.55rem}
+  .admin-header h1 {font-size:.95rem}
+  .admin-nav button {padding-inline:.55rem;font-size:.85rem}
+}
