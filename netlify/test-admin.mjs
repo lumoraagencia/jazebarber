@@ -126,6 +126,12 @@ try{
   assert.ok(!(await api('catalog')).data.services.some(s=>s.id===original.id));
   await api('quote',{body:packageBooking,cookie:applicantCookie,expect:422});
   assert.ok((await api('availability?date='+waitDate)).data.occupied.includes('09:00'));
+  await api('admin/plan-delete',{body:{id:ready.id},expect:401});
+  await api('admin/plan-delete',{cookie:admin,body:{id:ready.id}});
+  assert.ok(!(await api('catalog')).data.plans.some(p=>p.id===ready.id));
+  await api('vip/apply',{body:readyRequest,expect:409});
+  assert.equal((await state()).requests.find(r=>r.id===bought.id).plan.id,ready.id);
+  assert.equal((await state()).clients.find(c=>c.phone==='71999990000').memberships[0].plan.id,ready.id);
   console.log('API: first login, access control, catalog and photos, date blocks, booking/cancellation, verified VIP and plan snapshot passed.');
 }finally{
   await new Promise(resolve=>server.close(resolve));

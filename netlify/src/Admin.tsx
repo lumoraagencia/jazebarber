@@ -4,7 +4,7 @@ import {brazilNow,money} from './lib/catalog';
 import './admin.css';
 
 type Service={id:string;name:string;short:string;description:string;cents:number;image:string;active:boolean;archived?:boolean};
-type Plan={id:string;name:string;description:string;cents:number;services:string[];active:boolean};
+type Plan={id:string;name:string;description:string;cents:number;services:string[];active:boolean;archived?:boolean};
 type Client={name:string;phone:string;memberships:{id:string;plan:Plan;starts:string;ends:string;active:boolean}[]};
 type VipRequest={id:string;name:string;phone:string;status:'pending'|'approved';plan:Plan};
 type WaitEntry={id:string;date:string;name:string;phone:string;priority:boolean};
@@ -197,6 +197,7 @@ function Agenda({data,save,remove}:{data:Data;remove:(id:string)=>void;save:(bod
 function Options({children}:{children:ReactNode}){return <div className="admin-options">{children}</div>;}
 function Vip({data,save,generate}:{data:Data;generate:(phone:string,done:(code:string)=>void)=>void;save:(route:string,body:unknown,done?:()=>void)=>void}){
   const [plan,setPlan]=useState<Plan|'new'|null>(null);
+  const [confirmPlanDelete,setConfirmPlanDelete]=useState(false);
   const [client,setClient]=useState<Client|'new'|null>(null);
   const [invitation,setInvitation]=useState<{phone:string;code:string}|null>(null);
   const current=client&&client!=='new'?data.clients.find(c=>c.phone===client.phone):undefined;
@@ -211,7 +212,7 @@ function Vip({data,save,generate}:{data:Data;generate:(phone:string,done:(code:s
         <button onClick={()=>save('vip-approve',{id:request.id})}>Confirmar pagamento e ativar</button>
       </li>)}</ul>
     </div>}
-    <div className="admin-title"><h3>Planos</h3><button onClick={()=>setPlan('new')}>Novo plano</button></div>
+    <div className="admin-title"><h3>Planos</h3><button onClick={()=>{setConfirmPlanDelete(false);setPlan('new');}}>Novo plano</button></div>
     {plan&&<form key={selected?.id??'new'} className="admin-form admin-editor" onSubmit={submit(values=>save('plan',{
       ...Object.fromEntries(values),id:selected?.id,cents:amount(values.get('price')),services:values.getAll('services'),active:values.has('active')
     },()=>setPlan(null)))}>
@@ -222,9 +223,18 @@ function Vip({data,save,generate}:{data:Data;generate:(phone:string,done:(code:s
         <input type="checkbox" name="services" value={s.id} defaultChecked={selected?.services.includes(s.id)}/>{s.name}
       </label>)}</Options>
       <label className="admin-check"><input type="checkbox" name="active" defaultChecked={selected?.active??true}/> Mostrar no Seja Vip e aceitar novas assinaturas</label>
-      <div className="admin-actions"><button>Salvar plano</button><button type="button" className="admin-secondary" onClick={()=>setPlan(null)}>Cancelar</button></div>
+      <div className="admin-actions"><button>Salvar plano</button><button type="button" className="admin-secondary" onClick={()=>setPlan(null)}>Cancelar</button>
+        {selected&&!confirmPlanDelete&&<button type="button" className="admin-secondary" onClick={()=>setConfirmPlanDelete(true)}>Excluir plano</button>}
+      </div>
+      {selected&&confirmPlanDelete&&<div>
+        <p>Excluir {selected.name}? O plano sairá do Seja Vip. Os pedidos e as assinaturas registrados serão mantidos.</p>
+        <div className="admin-actions">
+          <button type="button" onClick={()=>save('plan-delete',{id:selected.id},()=>setPlan(null))}>Confirmar exclusão</button>
+          <button type="button" className="admin-secondary" onClick={()=>setConfirmPlanDelete(false)}>Voltar à edição</button>
+        </div>
+      </div>}
     </form>}
-    <ul className="admin-list">{data.plans.map(p=><li key={p.id}><div><strong>{p.name}</strong><small>{money(p.cents/100)}/mês · {p.active?'Ativo':'Inativo'}</small></div><button className="admin-secondary" onClick={()=>setPlan(p)}>Editar plano</button></li>)}</ul>
+    <ul className="admin-list">{data.plans.filter(p=>!p.archived).map(p=><li key={p.id}><div><strong>{p.name}</strong><small>{money(p.cents/100)}/mês · {p.active?'Ativo':'Inativo'}</small></div><button className="admin-secondary" onClick={()=>{setConfirmPlanDelete(false);setPlan(p);}}>Editar plano</button></li>)}</ul>
     <div className="admin-title"><h3>Clientes</h3><button onClick={()=>setClient('new')}>Novo cliente</button></div>
     {client&&<div key={current?.phone??'new'} className="admin-editor">
       <form className="admin-form" onSubmit={submit(values=>save('client',Object.fromEntries(values),()=>{if(client==='new')setClient(null);}))}>

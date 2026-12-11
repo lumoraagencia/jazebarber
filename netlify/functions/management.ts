@@ -10,7 +10,7 @@ const key = 'management/v1';
 const provisioningKey=createPublicKey({key:Buffer.from('MCowBQYDK2VwAyEALPXaaKktPiKy/ol3ZMcyXeIW2X01rTHM2waLedGzprU=','base64'),format:'der',type:'spki'});
 const adminEmail = 'jazebrasil22@gmail.com';
 type Service = {id:string; name:string; short:string; description:string; cents:number; image:string; active:boolean; archived?:boolean};
-type Plan = {id:string; name:string; description:string; cents:number; active:boolean; services:string[]; monthlyOffer?:boolean};
+type Plan = {id:string; name:string; description:string; cents:number; active:boolean; services:string[]; monthlyOffer?:boolean; archived?:boolean};
 type Membership = {id:string; plan:Plan; starts:string; ends:string; active:boolean};
 type Client = {phone:string; name:string; memberships:Membership[]};
 type VipRequest = {id:string;name:string;phone:string;plan:Plan;created:number;status:'pending'|'approved'};
@@ -408,8 +408,15 @@ export async function management(request:Request,store:Store, route:string,locke
       } else state.blocked=state.blocked.filter(date=>!dates.includes(date));
       break;
     }
+    case 'admin/plan-delete': {
+      const plan=state.plans.find(p=>p.id===body.id&&!p.archived);
+      if(!plan)throw new RequestError('Plano não encontrado.',404);
+      plan.active=false;
+      plan.archived=true;
+      break;
+    }
     case 'admin/plan': {
-      const old=state.plans.find(p=>p.id===body.id);
+      const old=state.plans.find(p=>p.id===body.id&&!p.archived);
       requireInput(!body.id || old,'Plano não encontrado.',404);
       requireInput(Array.isArray(body.services) && body.services.length>0 &&
         body.services.every((id:string)=>state.services.some(s=>s.id===id)),'Selecione os serviços do plano.');
