@@ -55,7 +55,7 @@ export default function VipOffer(){
   return <main className="vip-offer">
     <header><a href="/"><ArrowLeft size={18}/> Voltar ao site</a><img src="/logo.jpg" alt="Jaze Barber" width="52" height="52"/></header>
     <h1>Seja Vip</h1>
-    <p>Escolha um plano pronto ou monte seu pacote com quatro sessões por serviço e 11% de desconto.</p>
+    <p>Escolha um plano pronto ou monte seu pacote com quatro sessões por serviço e <strong className="vip-discount">11% de desconto</strong>.</p>
     <div className="vip-offer-layout">
       <div className="vip-options">
       {plans.length>0&&<fieldset className="vip-ready"><legend>Planos prontos</legend>

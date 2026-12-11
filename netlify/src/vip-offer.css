@@ -3,6 +3,7 @@
 .vip-offer header a{display:inline-flex;align-items:center;gap:.5rem}
 .vip-offer h1{font-size:clamp(3rem,8vw,6rem);margin-bottom:1rem}
 .vip-offer>p{max-width:46ch}
+.vip-discount{color:#ff9793;font-weight:800;white-space:nowrap}
 .vip-offer-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:2rem;align-items:start;margin-top:2rem}
 .vip-offer fieldset{border:0;padding:0;margin:0;min-width:0}
 .vip-options{min-width:0}
