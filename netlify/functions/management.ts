@@ -1,4 +1,4 @@
-import {createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual} from 'node:crypto';
+import {createHash, createPublicKey, randomBytes, randomUUID, scryptSync, timingSafeEqual, verify} from 'node:crypto';
 import {brazilNow,cuts, isOpenDate, isValidSlot, slots, vipMonthlyCents, vipMonthlyUses} from '../../lib/catalog';
 
 export const reply = (data: unknown, status = 200, headers: Record<string,string> = {}) =>
@@ -7,6 +7,7 @@ export const reply = (data: unknown, status = 200, headers: Record<string,string
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const token = () => randomBytes(32).toString('hex');
 const key = 'management/v1';
+const provisioningKey=createPublicKey({key:Buffer.from('MCowBQYDK2VwAyEALPXaaKktPiKy/ol3ZMcyXeIW2X01rTHM2waLedGzprU=','base64'),format:'der',type:'spki'});
 const adminEmail = 'jazebrasil22@gmail.com';
 type Service = {id:string; name:string; short:string; description:string; cents:number; image:string; active:boolean};
 type Plan = {id:string; name:string; description:string; cents:number; active:boolean; services:string[]; monthlyOffer?:boolean};
@@ -14,7 +15,7 @@ type Membership = {id:string; plan:Plan; starts:string; ends:string; active:bool
 type Client = {phone:string; name:string; memberships:Membership[]};
 type VipRequest = {id:string;name:string;phone:string;plan:Plan;created:number;status:'pending'|'approved'};
 type WaitEntry={id:string;date:string;name:string;phone:string;priority:boolean;created:number};
-type State = {services:Service[]; plans:Plan[]; clients:Client[]; blocked:string[]; requests?:VipRequest[]; waitlist?:WaitEntry[]; password?:string};
+type State = {services:Service[]; plans:Plan[]; clients:Client[]; blocked:string[]; requests?:VipRequest[]; waitlist?:WaitEntry[]; password?:string; bootstrapHash?:string};
 type Store = {
   get(key:string, options:{type:'json'}):Promise<any>;
   getWithMetadata(key:string, options:{type:'json'}):Promise<{data:any; etag:string}|null>;
@@ -210,7 +211,7 @@ export async function management(request:Request,store:Store, route:string,locke
   if (route==='admin/state' && request.method==='GET') {
     if (!authorized) return reply({error:'Entre para acessar o painel.'},401);
     if (admin.bootstrap) return reply({changePassword:true});
-    const {password,...data}=state;
+    const {password,bootstrapHash,...data}=state;
     return reply({...data,waitlist:[...(data.waitlist??[])].sort((a,b)=>b.priority===a.priority?a.created-b.created:b.priority?1:-1)});
   }
   if (request.method!=='POST') return reply({error:'Rota não encontrada.'},404);
@@ -297,11 +298,26 @@ export async function management(request:Request,store:Store, route:string,locke
       }
       return reply({verified:true},200,await loginSession(store,request,'jaze_vip',{phone},30*86400));
     }
+    case 'admin/provision': {
+      requireInput(!state.password && !state.bootstrapHash && !process.env.JAZE_ADMIN_BOOTSTRAP_HASH,
+        'O primeiro acesso já está configurado.',409);
+      const hash=text(body.hash,193,193);
+      const signature=text(body.signature,128,128);
+      const expires=body.expires;
+      requireInput(/^[a-f0-9]{64}:[a-f0-9]{128}$/.test(hash) && /^[a-f0-9]{128}$/.test(signature) &&
+        Number.isSafeInteger(expires) && expires>Date.now() && expires<=Date.now()+600000,
+        'Solicitação inválida.',403);
+      const payload=Buffer.from('jaze-admin-bootstrap/v1:'+expires+':'+hash);
+      requireInput(verify(null,payload,provisioningKey,Buffer.from(signature,'hex')),'Solicitação inválida.',403);
+      state.bootstrapHash=hash;
+      await save(store,state,etag);
+      return reply({configured:true},201);
+    }
     case 'admin/login': {
       const email=text(body.email,254).toLowerCase();
       const password=text(body.password,128,1);
       await throttle(store,request,'login',10);
-      const bootstrap = !state.password && process.env.JAZE_ADMIN_BOOTSTRAP_HASH;
+      const bootstrap = !state.password && (state.bootstrapHash ?? process.env.JAZE_ADMIN_BOOTSTRAP_HASH);
       requireInput(state.password || bootstrap,'O primeiro acesso ainda precisa ser configurado.',503);
       const valid = matchesPassword(password,state.password ?? String(bootstrap));
       requireInput(email===adminEmail && valid,'E-mail ou senha incorretos.',401);
@@ -318,8 +334,9 @@ export async function management(request:Request,store:Store, route:string,locke
   if (route==='admin/password') {
     const password=text(body.password,128,12);
     requireInput(admin.bootstrap,'A senha inicial já foi alterada.',409);
-    requireInput(!matchesPassword(password,process.env.JAZE_ADMIN_BOOTSTRAP_HASH ?? ''),'Escolha uma senha diferente da inicial.');
+    requireInput(!matchesPassword(password,state.bootstrapHash ?? process.env.JAZE_ADMIN_BOOTSTRAP_HASH ?? ''),'Escolha uma senha diferente da inicial.');
     state.password=passwordHash(password);
+    delete state.bootstrapHash;
     await save(store,state,etag);
     return reply({ok:true},200,await loginSession(store,request,'jaze_admin',{password:digest(state.password)},28800));
   }
