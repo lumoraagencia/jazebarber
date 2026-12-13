@@ -1,5 +1,5 @@
 import {useEffect,useState,type FormEvent,type ReactNode} from 'react';
-import {ArrowUpRight,CalendarDays,Check,ChevronLeft,ChevronRight,Clock,RefreshCw,Scissors,Users} from 'lucide-react';
+import {ArrowUpRight,CalendarDays,Check,ChevronLeft,ChevronRight,Clock,ContactRound,RefreshCw,Scissors,Users} from 'lucide-react';
 import {brazilNow,isValidSlot,money,slots} from './lib/catalog';
 import './admin.css';
 
@@ -36,7 +36,7 @@ const submit=(action:(values:FormData)=>void)=>(event:FormEvent<HTMLFormElement>
   action(new FormData(event.currentTarget));
 };
 const amount=(value:FormDataEntryValue|null)=>Math.round(Number(value)*100);
-const tabs=[{name:'Catálogo',icon:Scissors},{name:'Agenda',icon:CalendarDays},{name:'Planos e clientes VIP',icon:Users},{name:'Clientes',icon:CalendarDays}] as const;
+const tabs=[{name:'Catálogo',icon:Scissors},{name:'Agenda',icon:CalendarDays},{name:'Planos e clientes VIP',icon:Users},{name:'Clientes',icon:ContactRound}] as const;
 
 export default function Admin(){
   const [stage,setStage]=useState<'loading'|'login'|'password'|'ready'>('loading');
@@ -244,13 +244,12 @@ function Appointments({blocked,save}:{blocked:string[];save:(route:string,body:u
   }
   return <section aria-labelledby="appointments-heading">
     <h2 id="appointments-heading">Clientes</h2>
-    <p>Consulte os agendamentos do site, remarque horários e encerre os atendimentos.</p>
     <div className="admin-reservations-toolbar admin-form">
       <label>Data dos agendamentos<input type="date" value={date} onChange={event=>showDate(event.target.value)}/></label>
       <div className="admin-actions">
         <button className="admin-secondary" onClick={()=>advance(-1)}><ChevronLeft size={16} aria-hidden="true"/>Dia anterior</button>
-        <button className="admin-secondary" onClick={()=>showDate(brazilNow().date)}><CalendarDays size={16} aria-hidden="true"/>Hoje</button>
         <button className="admin-secondary" onClick={()=>advance(1)}>Próximo dia<ChevronRight size={16} aria-hidden="true"/></button>
+        <button className="admin-secondary" onClick={()=>showDate(brazilNow().date)}><CalendarDays size={16} aria-hidden="true"/>Hoje</button>
         <button className="admin-secondary" onClick={()=>setUpdated(count=>count+1)}><RefreshCw size={15} aria-hidden="true"/>Atualizar</button>
       </div>
     </div>
@@ -295,14 +294,14 @@ function Appointments({blocked,save}:{blocked:string[];save:(route:string,body:u
           <th role="rowheader" scope="row" className="admin-reservation-client">{row.name}<small>{row.service}</small></th>
           <td role="cell" className="admin-reservation-date"><time dateTime={row.date}>{dateLabel(row.date)}</time><small>{formatWeekday(row.date)}</small></td>
           <td role="cell" className="admin-reservation-state"><span className="admin-booking-status" data-completed={row.completed}>
-            {row.completed?<Check size={13} aria-hidden="true"/>:<i aria-hidden="true"/>}{row.completed?'Encerrado':'Agendado'}
+            {row.completed?<Check size={13} aria-hidden="true"/>:null}{row.completed?'Encerrado':'Agendado'}
           </span></td>
           <td role="cell" className="admin-reservation-actions" data-empty={row.completed}>{!row.completed&&<div className="admin-actions">
-            <button className="admin-secondary" aria-label={'Remarcar '+row.name} onClick={()=>{
+            <button className="admin-secondary admin-reschedule-button" aria-label={'Remarcar '+row.name} onClick={()=>{
               setDestination(row.date>=brazilNow().date?row.date:brazilNow().date);
               setEdit({row,action:'move'});
             }}><CalendarDays size={15} aria-hidden="true"/>Remarcar</button>
-            <button className="admin-secondary" aria-label={'Encerrar '+row.name} onClick={()=>setEdit({row,action:'complete'})}><Check size={16} aria-hidden="true"/>Encerrar</button>
+            <button className="admin-secondary admin-complete-button" aria-label={'Encerrar '+row.name} onClick={()=>setEdit({row,action:'complete'})}><Check size={16} aria-hidden="true"/>Encerrar</button>
           </div>}</td>
         </tr>)}</tbody>
       </table>
