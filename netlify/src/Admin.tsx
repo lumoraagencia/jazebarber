@@ -1,5 +1,5 @@
 import {useEffect,useState,type FormEvent,type ReactNode} from 'react';
-import {ArrowUpRight,CalendarDays,Scissors,Users} from 'lucide-react';
+import {ArrowUpRight,CalendarDays,Check,ChevronLeft,ChevronRight,Clock,RefreshCw,Scissors,Users} from 'lucide-react';
 import {brazilNow,isValidSlot,money,slots} from './lib/catalog';
 import './admin.css';
 
@@ -248,10 +248,10 @@ function Appointments({blocked,save}:{blocked:string[];save:(route:string,body:u
     <div className="admin-reservations-toolbar admin-form">
       <label>Data dos agendamentos<input type="date" value={date} onChange={event=>showDate(event.target.value)}/></label>
       <div className="admin-actions">
-        <button className="admin-secondary" onClick={()=>advance(-1)}>Dia anterior</button>
-        <button className="admin-secondary" onClick={()=>showDate(brazilNow().date)}>Hoje</button>
-        <button className="admin-secondary" onClick={()=>advance(1)}>Próximo dia</button>
-        <button className="admin-secondary" onClick={()=>setUpdated(count=>count+1)}>Atualizar</button>
+        <button className="admin-secondary" onClick={()=>advance(-1)}><ChevronLeft size={16} aria-hidden="true"/>Dia anterior</button>
+        <button className="admin-secondary" onClick={()=>showDate(brazilNow().date)}><CalendarDays size={16} aria-hidden="true"/>Hoje</button>
+        <button className="admin-secondary" onClick={()=>advance(1)}>Próximo dia<ChevronRight size={16} aria-hidden="true"/></button>
+        <button className="admin-secondary" onClick={()=>setUpdated(count=>count+1)}><RefreshCw size={15} aria-hidden="true"/>Atualizar</button>
       </div>
     </div>
     {edit&&<form className="admin-form admin-editor" key={edit.row.id+edit.action} onSubmit={submit(values=>{
@@ -280,20 +280,29 @@ function Appointments({blocked,save}:{blocked:string[];save:(route:string,body:u
     {!day&&<p role="status">Carregando agendamentos…</p>}
     {day?.error&&<p role="alert">{day.error}</p>}
     {day?.bookings&&!day.bookings.length&&<p className="admin-editor">Nenhum agendamento para {dateLabel(date)}.</p>}
-    {!!day?.bookings?.length&&<div className="admin-reservations" tabIndex={0} role="region" aria-label="Tabela de agendamentos">
-      <table>
-        <caption>{formatWeekday(date)} · {dateLabel(date)} · {day.bookings.length} {day.bookings.length===1?'agendamento':'agendamentos'}</caption>
-        <thead><tr><th scope="col">Cliente</th><th scope="col">Dia</th><th scope="col">Data</th><th scope="col">Horário</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead>
-        <tbody>{day.bookings.map(row=><tr key={row.id}>
-          <th scope="row">{row.name}<small>{row.service}</small></th>
-          <td>{formatWeekday(row.date)}</td><td>{dateLabel(row.date)}</td><td><strong>{row.time}</strong></td>
-          <td><span className="admin-booking-status" data-completed={row.completed}>{row.completed?'Encerrado':'Agendado'}</span></td>
-          <td>{!row.completed&&<div className="admin-actions">
+    {!!day?.bookings?.length&&<div className="admin-reservations" role="region" aria-label="Tabela de agendamentos">
+      <table role="table">
+        <caption>
+          <span><CalendarDays size={18} aria-hidden="true"/>{formatWeekday(date)} · {dateLabel(date)}</span>
+          <span>{day.bookings.length} {day.bookings.length===1?'agendamento':'agendamentos'}</span>
+        </caption>
+        <thead role="rowgroup"><tr role="row">
+          <th role="columnheader" scope="col">Horário</th><th role="columnheader" scope="col">Cliente</th>
+          <th role="columnheader" scope="col">Data</th><th role="columnheader" scope="col">Situação</th><th role="columnheader" scope="col">Ações</th>
+        </tr></thead>
+        <tbody role="rowgroup">{day.bookings.map(row=><tr role="row" key={row.id}>
+          <td role="cell" className="admin-reservation-time"><span><Clock size={15} aria-hidden="true"/>{row.time}</span></td>
+          <th role="rowheader" scope="row" className="admin-reservation-client">{row.name}<small>{row.service}</small></th>
+          <td role="cell" className="admin-reservation-date"><time dateTime={row.date}>{dateLabel(row.date)}</time><small>{formatWeekday(row.date)}</small></td>
+          <td role="cell" className="admin-reservation-state"><span className="admin-booking-status" data-completed={row.completed}>
+            {row.completed?<Check size={13} aria-hidden="true"/>:<i aria-hidden="true"/>}{row.completed?'Encerrado':'Agendado'}
+          </span></td>
+          <td role="cell" className="admin-reservation-actions" data-empty={row.completed}>{!row.completed&&<div className="admin-actions">
             <button className="admin-secondary" aria-label={'Remarcar '+row.name} onClick={()=>{
               setDestination(row.date>=brazilNow().date?row.date:brazilNow().date);
               setEdit({row,action:'move'});
-            }}>Remarcar</button>
-            <button className="admin-secondary" aria-label={'Encerrar '+row.name} onClick={()=>setEdit({row,action:'complete'})}>Encerrar</button>
+            }}><CalendarDays size={15} aria-hidden="true"/>Remarcar</button>
+            <button className="admin-secondary" aria-label={'Encerrar '+row.name} onClick={()=>setEdit({row,action:'complete'})}><Check size={16} aria-hidden="true"/>Encerrar</button>
           </div>}</td>
         </tr>)}</tbody>
       </table>

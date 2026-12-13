@@ -60,16 +60,55 @@
   .admin-nav button {padding-inline:.55rem;font-size:.85rem}
 }
 
-.admin-reservations-toolbar {margin:1.2rem 0;display:flex;flex-wrap:wrap;align-items:end;gap:.75rem}
+.admin-reservations-toolbar {margin:1.25rem 0;display:flex;flex-wrap:wrap;align-items:end;gap:.75rem}
 .admin-reservations-toolbar label {min-width:11rem}
-.admin-reservations {overflow:auto;border:1px solid var(--admin-line);border-radius:12px;background:#171717}
-.admin-reservations table {width:100%;min-width:46rem;border-collapse:collapse;text-align:left;font-size:.875rem}
-.admin-reservations caption {background:#202020;color:#eee;padding:.9rem 1rem;text-align:left;font-weight:700;text-transform:capitalize}
-.admin-reservations th,.admin-reservations td {padding:.8rem 1rem;border-bottom:1px solid var(--admin-line);vertical-align:middle}
+.admin-reservations-toolbar .admin-actions {margin:0}
+.admin-reservations-toolbar button,.admin-reservation-actions button {display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
+.jaze-admin .admin-reservations-toolbar button.admin-secondary:is(:hover,:active,:focus-visible),
+.jaze-admin .admin-reservations-toolbar input:is(:hover,:active,:focus) {
+  background:#9f2026;border-color:#f06369;color:#fff;
+}
+.jaze-admin .admin-reservations-toolbar button.admin-secondary:active {background:#bc292e}
+.admin-reservations {border:1px solid var(--admin-line);border-radius:14px;background:#171717;overflow:hidden}
+.admin-reservations table {width:100%;border-collapse:collapse;text-align:left;font-size:.875rem}
+.admin-reservations caption {background:#202020;padding:.85rem 1rem;text-align:left;border-bottom:1px solid var(--admin-line)}
+.admin-reservations caption span:first-child {display:inline-flex;align-items:center;gap:.55rem;color:#fff;font-weight:700;text-transform:capitalize}
+.admin-reservations caption svg {color:#fa7379}
+.admin-reservations caption span:last-child {display:inline-block;margin-left:.7rem;border-radius:100px;border:1px solid #474747;padding:.15rem .55rem;color:#ddd;font-size:.74rem}
+.admin-reservations th,.admin-reservations td {padding:.85rem .85rem;border-bottom:1px solid var(--admin-line);vertical-align:middle}
 .admin-reservations tbody tr:last-child :is(th,td) {border-bottom:0}
-.admin-reservations thead th {color:var(--admin-muted);font-size:.75rem}
-.admin-reservations tbody th {min-width:10rem}
-.admin-reservations small {display:block;color:var(--admin-muted);font-weight:400;margin-top:.2rem}
-.admin-reservations td:nth-child(3),.admin-reservations td:nth-child(4) {white-space:nowrap;font-variant-numeric:tabular-nums}
-.admin-booking-status {display:inline-block;padding:.22rem .6rem;border-radius:999px;background:#293648;color:#cfe2ff;white-space:nowrap}
+.admin-reservations thead th {color:var(--admin-muted);font-size:.75rem;background:#1a1a1a}
+.admin-reservations tbody tr:nth-child(even) {background:#1c1c1c}
+.admin-reservations tbody tr:focus-within {background:#222}
+.admin-reservations small {display:block;color:var(--admin-muted);font-weight:400;margin-top:.2rem;overflow-wrap:anywhere}
+.admin-reservation-client {font-size:1rem;overflow-wrap:anywhere}
+.admin-reservation-date time,.admin-reservation-time {white-space:nowrap;font-variant-numeric:tabular-nums}
+.admin-reservation-date small {text-transform:capitalize}
+.admin-reservation-time span {display:inline-flex;align-items:center;gap:.45rem;padding:.4rem .55rem;border-radius:8px;background:#2c1e20;border:1px solid #643438;color:#ffd9db;font-size:1rem;font-weight:800}
+.admin-reservation-time svg {color:#fa7379}
+.admin-booking-status {display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .55rem;border-radius:999px;background:#26384e;color:#d2e7ff;font-size:.75rem;font-weight:700;white-space:nowrap}
+.admin-booking-status i {width:6px;height:6px;border-radius:50%;background:currentColor}
 .admin-booking-status[data-completed=true] {background:#233c30;color:#b6e6c7}
+.admin-reservation-actions .admin-actions {margin:0}
+.admin-reservation-actions button {font-size:.8rem}
+
+@media(max-width:700px){
+  .admin-reservations thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .admin-reservations table,.admin-reservations tbody {display:block}
+  .admin-reservations caption {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem}
+  .admin-reservations caption span:last-child {margin:0}
+  .admin-reservations tbody tr {
+    display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
+    grid-template-areas:"time client" "date state" "actions actions";
+    gap:.65rem .8rem;padding:.9rem 1rem;
+  }
+  .admin-reservations tbody tr+tr {border-top:1px solid var(--admin-line)}
+  .admin-reservations tbody :is(th,td) {padding:0;border:0}
+  .admin-reservation-client {grid-area:client}
+  .admin-reservation-time {grid-area:time}
+  .admin-reservation-date {grid-area:date}
+  .admin-reservation-state {grid-area:state}
+  .admin-reservations .admin-reservation-actions {grid-area:actions;border-top:1px solid var(--admin-line);padding-top:.65rem}
+  .admin-reservation-actions[data-empty=true] {display:none}
+  .admin-reservation-actions .admin-actions {display:grid;grid-template-columns:1fr 1fr}
+}
