@@ -1,6 +1,9 @@
  .jaze-admin {
   --admin-line:#343434;
   --admin-muted:#b7b5b2;
+  --admin-red:#c52232;
+  --admin-red-hover:#d52c3d;
+  --admin-red-active:#a51323;
   min-height:100vh;
   background:#101010;
   color:#f3f2ef;
@@ -30,11 +33,16 @@
 .admin-title {justify-content:space-between;margin:1rem 0}
 .admin-title h2 {margin:0}
 .admin-section {padding:0;margin:0;border:0;min-width:0}
-.jaze-admin button {background:#a92525;color:white;border:1px solid transparent;border-radius:6px;padding:.55rem .85rem;min-height:44px;font-weight:700;cursor:pointer}
-.jaze-admin button:hover:not(:disabled) {background:#c52e2e}
+.jaze-admin button {background:var(--admin-red);color:white;border:1px solid transparent;border-radius:6px;padding:.55rem .85rem;min-height:44px;font-weight:700;cursor:pointer}
+.jaze-admin button:hover:not(:disabled) {background:var(--admin-red-hover)}
+.jaze-admin button:active:not(:disabled) {background:var(--admin-red-active)}
 .jaze-admin .admin-secondary {background:#242424;border-color:#454545;color:#f3f2ef}
 .jaze-admin .admin-secondary:hover:not(:disabled) {background:#333}
-.jaze-admin button[aria-current=page],.jaze-admin button[aria-pressed=true] {background:#4b2224;border-color:#f36f6c}
+.jaze-admin button.admin-secondary:is([aria-current=page],[aria-pressed=true]) {
+  background:var(--admin-red);border-color:transparent;color:#fff;
+}
+.jaze-admin button.admin-secondary:is([aria-current=page],[aria-pressed=true]):hover:not(:disabled) {background:var(--admin-red-hover)}
+.jaze-admin button.admin-secondary:is([aria-current=page],[aria-pressed=true]):active:not(:disabled) {background:var(--admin-red-active)}
 .admin-form {display:grid;gap:.85rem}
 .admin-form label {display:grid;gap:.3rem;font-size:.9rem;font-weight:650;min-width:0}
 .admin-form input,.admin-form select {box-sizing:border-box;min-width:0;width:100%;min-height:44px;padding:.6rem .7rem;background:#1c1c1c;border:1px solid #585858;border-radius:6px;color:inherit;font:inherit}
@@ -75,9 +83,9 @@
 .admin-reservations-toolbar button,.admin-reservation-actions button {display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
 .jaze-admin .admin-reservations-toolbar button.admin-secondary:is(:hover,:active,:focus-visible),
 .jaze-admin .admin-reservations-toolbar input:is(:hover,:active,:focus) {
-  background:#9f2026;border-color:#f06369;color:#fff;
+  background:var(--admin-red);border-color:transparent;color:#fff;
 }
-.jaze-admin .admin-reservations-toolbar button.admin-secondary:active {background:#bc292e}
+.jaze-admin .admin-reservations-toolbar button.admin-secondary:active {background:var(--admin-red-active)}
 .admin-reservations {border:1px solid var(--admin-line);border-radius:14px;background:#171717;overflow:hidden}
 .admin-reservations table {width:100%;border-collapse:collapse;text-align:left;font-size:.875rem}
 .admin-reservations caption {background:#202020;padding:.85rem 1rem;text-align:left;border-bottom:1px solid var(--admin-line)}
@@ -93,22 +101,22 @@
 .admin-reservation-client {font-size:1rem;overflow-wrap:anywhere}
 .admin-reservation-date time,.admin-reservation-time {white-space:nowrap;font-variant-numeric:tabular-nums}
 .admin-reservation-date small {text-transform:capitalize}
-.admin-reservation-time span {display:inline-flex;align-items:center;gap:.45rem;padding:.4rem .55rem;border-radius:8px;background:#850c19;border:1px solid #b22b38;color:#fff;font-size:1rem;font-weight:800}
+.admin-reservation-time span {display:inline-flex;align-items:center;gap:.45rem;padding:.4rem .55rem;border-radius:8px;background:#b71125;color:#fff;font-size:1rem;font-weight:800}
 .admin-reservation-time svg {color:#ffe3e5}
-.admin-booking-status {display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .55rem;border-radius:999px;background:#26384e;color:#d2e7ff;font-size:.75rem;font-weight:700;white-space:nowrap}
-.admin-booking-status[data-completed=true] {background:#233c30;color:#b6e6c7}
+.admin-booking-status {display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .55rem;border-radius:999px;background:#22528e;color:#fff;font-size:.75rem;font-weight:700;white-space:nowrap}
+.admin-booking-status[data-completed=true] {background:#1b6643;color:#fff}
 .admin-reservation-actions .admin-actions {margin:0}
 .admin-reservation-actions button {font-size:.8rem}
 .jaze-admin .admin-reservation-actions .admin-reschedule-button {
-  background:#174c58;border-color:#397786;color:#fff;
+  background:#006d80;border-color:transparent;color:#fff;
 }
 .jaze-admin .admin-reservation-actions .admin-reschedule-button:hover:not(:disabled),
-.jaze-admin .admin-reservation-actions .admin-reschedule-button:active {background:#215c6b}
+.jaze-admin .admin-reservation-actions .admin-reschedule-button:active {background:#00798e}
 .jaze-admin .admin-reservation-actions .admin-complete-button {
-  background:#20643b;border-color:#387f52;color:#fff;
+  background:#087546;border-color:transparent;color:#fff;
 }
 .jaze-admin .admin-reservation-actions .admin-complete-button:hover:not(:disabled),
-.jaze-admin .admin-reservation-actions .admin-complete-button:active {background:#287446}
+.jaze-admin .admin-reservation-actions .admin-complete-button:active {background:#087f4c}
 
 @media(max-width:700px){
   .admin-reservations thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
