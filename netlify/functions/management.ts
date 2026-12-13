@@ -1,5 +1,5 @@
 import {createHash, createPublicKey, randomBytes, randomUUID, scryptSync, timingSafeEqual, verify} from 'node:crypto';
-import {brazilNow,cuts, isOpenDate, isValidSlot, slots, vipMonthlyCents, vipMonthlyUses} from '../../lib/catalog';
+import {brazilNow,cuts, isOpenDate, isValidSlot, legacyTimeInSlot, storedSlots, vipMonthlyCents, vipMonthlyUses} from '../../lib/catalog';
 
 export const reply = (data: unknown, status = 200, headers: Record<string,string> = {}) =>
   Response.json(data, {status, headers: {'Cache-Control': 'no-store', ...headers}});
@@ -155,6 +155,11 @@ export async function resolveSlot(store:Store, key:string, row:any){
   return current && !current.cancelled && key==='slots/'+current.date+'/'+current.time ? current : null;
 }
 
+export async function legacyBookingInSlot(store:Store,date:string,time:string){
+  const key='slots/'+date+'/'+legacyTimeInSlot(time);
+  return resolveSlot(store,key,await store.get(key,{type:'json'}));
+}
+
 const usageKey=(entry:Redemption)=>'vip-usage/'+entry.membership+'/'+entry.service;
 async function activeUsage(store:Store,entry:Redemption):Promise<BookingPointer[]>{
   const pointers:BookingPointer[]=await store.get(usageKey(entry),{type:'json'})??[];
@@ -217,7 +222,7 @@ function replace<T extends {id:string}>(list:T[], value:T) {
   else list[index]=value;
 }
 export async function existingBookings(store:Store, date:string) {
-  const rows=await Promise.all(slots.map(async time=>{
+  const rows=await Promise.all(storedSlots.map(async time=>{
     const key='slots/'+date+'/'+time;
     return resolveSlot(store,key,await store.get(key,{type:'json'}));
   }));
@@ -229,7 +234,7 @@ const bookingSummary=(row:any)=>({
 });
 
 async function updateBooking(store:Store,state:State,route:string,body:any){
-  requireInput(calendarDate(body.date) && slots.includes(body.time) && typeof body.id==='string');
+  requireInput(calendarDate(body.date) && storedSlots.includes(body.time) && typeof body.id==='string');
   const source='slots/'+body.date+'/'+body.time;
   const slot=await store.getWithMetadata(source,{type:'json'});
   const current=await resolveSlot(store,source,slot?.data);
@@ -248,7 +253,9 @@ async function updateBooking(store:Store,state:State,route:string,body:any){
   const destination='slots/'+date+'/'+time;
   if(destination===source)return reply({ok:true});
   const target=await store.getWithMetadata(destination,{type:'json'});
-  requireInput(!await resolveSlot(store,destination,target?.data),'Esse horário já está reservado.',409);
+  const legacy=await legacyBookingInSlot(store,date,time);
+  requireInput(!await resolveSlot(store,destination,target?.data) && (!legacy || legacy.id===current.id),
+    'Esse horário já está reservado.',409);
   if(current.vip && date!==current.date){
     const relevant=state.clients.find(client=>client.phone===current.phone)?.memberships.filter(membership=>
       membership.starts<=current.date && current.date<=membership.ends &&

@@ -1,6 +1,6 @@
 import {useEffect,useState,type FormEvent,type ReactNode} from 'react';
 import {ArrowUpRight,CalendarDays,Check,ChevronLeft,ChevronRight,Clock,ContactRound,RefreshCw,Scissors,Users} from 'lucide-react';
-import {brazilNow,isValidSlot,money,slots} from './lib/catalog';
+import {brazilNow,isValidSlot,legacyTimeInSlot,money,slots} from './lib/catalog';
 import './admin.css';
 
 type Service={id:string;name:string;short:string;description:string;cents:number;image:string;active:boolean;archived?:boolean};
@@ -229,7 +229,12 @@ function Appointments({blocked,save}:{blocked:string[];save:(route:string,body:u
   },[destination]);
   const day=loaded?.date===date && loaded.updated===updated?loaded:undefined;
   const openTimes=availability?.date===destination && !availability.error && !blocked.includes(destination)
-    ?slots.filter(time=>isValidSlot(destination,time)&&!availability.occupied.includes(time)):[];
+    ?slots.filter(time=>{
+      const legacyTime=legacyTimeInSlot(time);
+      const ownLegacyBooking=edit?.row.date===destination && edit.row.time===legacyTime;
+      return isValidSlot(destination,time) && !availability.occupied.includes(time) &&
+        (ownLegacyBooking || !availability.occupied.includes(legacyTime));
+    }):[];
   function showDate(value:string){
     if(!value)return;
     setDate(value);setEdit(undefined);setDestination('');

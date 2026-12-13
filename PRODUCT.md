@@ -5,7 +5,7 @@ web
 ## Product Purpose
 Cortes masculinos, barba, sobrancelha e atendimento a domicílio. Agenda por WhatsApp com persistência compartilhada.
 ## Operating Context
-Terça a domingo, 08:00–19:00, confirmado pelo usuário. Intervalos de 15 minutos. Fuso America/Sao_Paulo. Segunda fechado.
+Segunda a sábado, 08:00–19:00. Domingo, 08:00–13:00. Intervalos de 30 minutos. Fuso America/Bahia.
 ## Brand Commitments
 Português brasileiro, preto, prata cromada, vermelho/branco/azul. Imagens fornecidas autorizadas; referências REISS, Russia e Be The Difference jamais publicadas.
 ## Constraints

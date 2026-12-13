@@ -1,6 +1,6 @@
 import {getStore} from '@netlify/blobs';
-import {isOpenDate,slots} from '../../lib/catalog';
-import {agendaWrite,bookingQuote,cancelBooking,digest,existingBookings,failure,management,normalizePhone,readState,reply,resolveSlot,trackUsage} from './management';
+import {hoursForDate,isOpenDate,slots} from '../../lib/catalog';
+import {agendaWrite,bookingQuote,cancelBooking,digest,existingBookings,failure,legacyBookingInSlot,management,normalizePhone,readState,reply,resolveSlot,trackUsage} from './management';
 
 export async function handle(request:Request,store:any){
   const url=new URL(request.url);
@@ -11,8 +11,9 @@ export async function handle(request:Request,store:any){
     const date=url.searchParams.get('date')||'';
     if(!isOpenDate(date))return reply({error:'Escolha uma data a partir de hoje.'},400);
     const {state}=await readState(store);
-    if(state.blocked.includes(date))return reply({occupied:slots,blocked:true});
-    return reply({occupied:(await existingBookings(store,date)).map(row=>row.time)});
+    const hours=hoursForDate(date);
+    if(state.blocked.includes(date))return reply({hours,occupied:slots,blocked:true});
+    return reply({hours,occupied:(await existingBookings(store,date)).map(row=>row.time)});
   }
   if(!['bookings','cancel'].includes(route))return management(request,store,route).catch(failure);
   if(request.method!=='POST')return reply({error:'Rota não encontrada.'},404);
@@ -34,7 +35,7 @@ export async function handle(request:Request,store:any){
     const {date,time}=body;
     const key='slots/'+date+'/'+time;
     const old=await store.getWithMetadata(key,{type:'json'});
-    if(await resolveSlot(store,key,old?.data))return reply({error:'Esse horário acabou de ser reservado. Escolha outro.'},409);
+    if(await resolveSlot(store,key,old?.data) || await legacyBookingInSlot(store,date,time))return reply({error:'Esse horário acabou de ser reservado. Escolha outro.'},409);
     const id=crypto.randomUUID(),token=crypto.randomUUID()+crypto.randomUUID().replaceAll('-',''),cancelHash=digest(token);
     const record={id,date,time,serviceId:service.id,service:service.name,price:service.price,name,phone,vip:service.vip,
       cancelHash,createdAt:Date.now(),cancelled:false};

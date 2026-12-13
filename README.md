@@ -8,7 +8,7 @@ Requer Node.js 22.13 ou superior. Instale com `npm ci` e execute `npm run dev`. 
 
 ## Atendimento
 
-Terça a domingo, 08h–19h, fuso America/Sao_Paulo. Segunda-feira fechado. Horários de início a cada 15 minutos, de 08h a 18h45. Serviços e regras ficam em `lib/catalog.ts`.
+Segunda a sábado, 08h–19h. Domingo, 08h–13h. Os agendamentos começam a cada 30 minutos no fuso America/Bahia. Serviços e regras ficam em `lib/catalog.ts`.
 
 ## Reservas
 
