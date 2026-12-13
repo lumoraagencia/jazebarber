@@ -129,10 +129,36 @@ async function consumeVipCode(store:Store,phone:string,code:string){
 }
 type Redemption = {membership:string;service:string};
 type BookingPointer = {key:string;id:string};
+const bookingKey=(id:string)=>'reservation/'+id;
+
+async function bookingLocation(store:Store,pointer:BookingPointer){
+  const canonical=bookingKey(pointer.id);
+  const record=await store.getWithMetadata(canonical,{type:'json'});
+  return record ? {key:canonical,record} :
+    {key:pointer.key,record:await store.getWithMetadata(pointer.key,{type:'json'})};
+}
+
+export async function cancelBooking(store:Store,pointer:BookingPointer){
+  return agendaWrite(store,async()=>{
+    const {key,record}=await bookingLocation(store,pointer);
+    if(!record || record.data.id!==pointer.id || record.data.cancelled || record.data.completedAt)
+      return reply({cancelled:false});
+    const saved=await store.setJSON(key,{...record.data,cancelled:true},{onlyIfMatch:record.etag});
+    return reply({cancelled:saved.modified});
+  });
+}
+
+export async function resolveSlot(store:Store, key:string, row:any){
+  if(!row)return null;
+  const canonical=await store.get(bookingKey(row.bookingId??row.id),{type:'json'});
+  const current=canonical??(row.bookingId?null:row);
+  return current && !current.cancelled && key==='slots/'+current.date+'/'+current.time ? current : null;
+}
+
 const usageKey=(entry:Redemption)=>'vip-usage/'+entry.membership+'/'+entry.service;
 async function activeUsage(store:Store,entry:Redemption):Promise<BookingPointer[]>{
   const pointers:BookingPointer[]=await store.get(usageKey(entry),{type:'json'})??[];
-  const rows=await Promise.all(pointers.map(pointer=>store.get(pointer.key,{type:'json'})));
+  const rows=await Promise.all(pointers.map(async pointer=>(await bookingLocation(store,pointer)).record?.data));
   return pointers.filter((pointer,index)=>rows[index]?.id===pointer.id&&!rows[index].cancelled);
 }
 export async function trackUsage(store:Store,entries:Redemption[],pointer:BookingPointer){
@@ -191,9 +217,64 @@ function replace<T extends {id:string}>(list:T[], value:T) {
   else list[index]=value;
 }
 export async function existingBookings(store:Store, date:string) {
-  const rows=await Promise.all(slots.map(time=>store.get('slots/'+date+'/'+time,{type:'json'})));
-  return rows.filter(row=>row && !row.cancelled);
+  const rows=await Promise.all(slots.map(async time=>{
+    const key='slots/'+date+'/'+time;
+    return resolveSlot(store,key,await store.get(key,{type:'json'}));
+  }));
+  return rows.filter(Boolean);
 }
+const bookingSummary=(row:any)=>({
+  id:row.id,date:row.date,time:row.time,name:row.name,service:row.service,
+  completed:!!row.completedAt,
+});
+
+async function updateBooking(store:Store,state:State,route:string,body:any){
+  requireInput(calendarDate(body.date) && slots.includes(body.time) && typeof body.id==='string');
+  const source='slots/'+body.date+'/'+body.time;
+  const slot=await store.getWithMetadata(source,{type:'json'});
+  const current=await resolveSlot(store,source,slot?.data);
+  requireInput(current?.id===body.id,'O agendamento mudou. Atualize a lista.',409);
+  requireInput(!current.completedAt,'Este atendimento já foi encerrado.',409);
+  let location=await bookingLocation(store,{key:source,id:current.id});
+  if(route==='admin/booking-complete'){
+    const result=await store.setJSON(location.key,{...current,completedAt:Date.now()},{onlyIfMatch:location.record!.etag});
+    requireInput(result.modified,'O agendamento mudou. Atualize a lista.',409);
+    return reply({ok:true});
+  }
+
+  const date=body.newDate,time=body.newTime;
+  requireInput(isValidSlot(date,time),'Escolha uma data e um horário futuros.');
+  requireInput(!state.blocked.includes(date),'Essa data está bloqueada.',409);
+  const destination='slots/'+date+'/'+time;
+  if(destination===source)return reply({ok:true});
+  const target=await store.getWithMetadata(destination,{type:'json'});
+  requireInput(!await resolveSlot(store,destination,target?.data),'Esse horário já está reservado.',409);
+  if(current.vip && date!==current.date){
+    const relevant=state.clients.find(client=>client.phone===current.phone)?.memberships.filter(membership=>
+      membership.starts<=current.date && current.date<=membership.ends &&
+      membership.plan.services.some(service=>String(current.serviceId??'').split(',').includes(service)))??[];
+    requireInput(relevant.length && relevant.every(membership=>membership.starts<=date && date<=membership.ends),
+      'Para manter as condições VIP, escolha uma data dentro da vigência dos planos aplicados.',409);
+  }
+
+  // Slot references resolve against the canonical record's current date and time.
+  // The destination becomes occupied and the source is freed by the same write.
+  const canonical=bookingKey(current.id);
+  if(location.key!==canonical){
+    await store.setJSON(canonical,current,{onlyIfNew:true});
+    location=await bookingLocation(store,{key:source,id:current.id});
+  }
+  if(!slot?.data.bookingId){
+    const linked=await store.setJSON(source,{bookingId:current.id},{onlyIfMatch:slot!.etag});
+    requireInput(linked.modified,'O agendamento mudou. Atualize a lista.',409);
+  }
+  const reserved=await store.setJSON(destination,{bookingId:current.id},target?{onlyIfMatch:target.etag}:{onlyIfNew:true});
+  requireInput(reserved.modified,'Esse horário já está reservado.',409);
+  const moved=await store.setJSON(canonical,{...current,date,time},{onlyIfMatch:location.record!.etag});
+  requireInput(moved.modified,'O agendamento mudou. Atualize a lista.',409);
+  return reply({ok:true});
+}
+
 export async function management(request:Request,store:Store, route:string,locked=false):Promise<Response> {
   if (route.startsWith('photo/') && request.method==='GET') {
     const id=route.slice(6);
@@ -216,10 +297,17 @@ export async function management(request:Request,store:Store, route:string,locke
     const {password,bootstrapHash,...data}=state;
     return reply({...data,waitlist:[...(data.waitlist??[])].sort((a,b)=>b.priority===a.priority?a.created-b.created:b.priority?1:-1)});
   }
+  if(route==='admin/bookings' && request.method==='GET'){
+    requireInput(authorized,'Entre para acessar o painel.',401);
+    requireInput(!admin.bootstrap,'Troque a senha inicial para acessar o painel.',403);
+    const date=new URL(request.url).searchParams.get('date');
+    requireInput(calendarDate(date),'Escolha uma data válida.');
+    return reply({bookings:(await existingBookings(store,date!)).map(bookingSummary)});
+  }
   if (request.method!=='POST') return reply({error:'Rota não encontrada.'},404);
   const size = route==='admin/service' ? 2050000 : 12000;
   requireInput(Number(request.headers.get('content-length')||0)<=size,'Envio grande demais.',413);
-  if(route==='admin/agenda' && !locked){
+  if(['admin/agenda','admin/booking-move','admin/booking-complete'].includes(route) && !locked){
     requireInput(authorized && !admin.bootstrap,'Entre para acessar o painel.',401);
     return agendaWrite(store,()=>management(request,store,route,true));
   }
@@ -348,6 +436,9 @@ export async function management(request:Request,store:Store, route:string,locke
   }
   requireInput(!admin.bootstrap,'Troque a senha inicial para acessar o painel.',403);
   switch(route) {
+    case 'admin/booking-move':
+    case 'admin/booking-complete':
+      return updateBooking(store,state,route,body);
     case 'admin/waitlist-remove': {
       state.waitlist=state.waitlist?.filter(entry=>entry.id!==body.id);
       break;
@@ -401,7 +492,7 @@ export async function management(request:Request,store:Store, route:string,locke
       requireInput(Array.isArray(dates) && dates.length>0 && dates.length<=31 && dates.every(calendarDate));
       if (body.block===true) {
         requireInput(dates.every(isOpenDate),'Escolha datas a partir de hoje.');
-        const reservations=(await Promise.all([...new Set<string>(dates)].map(date=>existingBookings(store,date)))).flat();
+        const reservations=(await Promise.all([...new Set<string>(dates)].map(date=>existingBookings(store,date)))).flat().filter(row=>!row.completedAt).map(bookingSummary);
         const confirmed=new Set(Array.isArray(body.confirmedIds)?body.confirmedIds:[]);
         if (reservations.some(row=>!confirmed.has(row.id))) return reply({reservations},409);
         state.blocked=[...new Set([...state.blocked,...dates])].sort();

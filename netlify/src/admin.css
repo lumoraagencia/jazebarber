@@ -59,3 +59,17 @@
   .admin-header h1 {font-size:.95rem}
   .admin-nav button {padding-inline:.55rem;font-size:.85rem}
 }
+
+.admin-reservations-toolbar {margin:1.2rem 0;display:flex;flex-wrap:wrap;align-items:end;gap:.75rem}
+.admin-reservations-toolbar label {min-width:11rem}
+.admin-reservations {overflow:auto;border:1px solid var(--admin-line);border-radius:12px;background:#171717}
+.admin-reservations table {width:100%;min-width:46rem;border-collapse:collapse;text-align:left;font-size:.875rem}
+.admin-reservations caption {background:#202020;color:#eee;padding:.9rem 1rem;text-align:left;font-weight:700;text-transform:capitalize}
+.admin-reservations th,.admin-reservations td {padding:.8rem 1rem;border-bottom:1px solid var(--admin-line);vertical-align:middle}
+.admin-reservations tbody tr:last-child :is(th,td) {border-bottom:0}
+.admin-reservations thead th {color:var(--admin-muted);font-size:.75rem}
+.admin-reservations tbody th {min-width:10rem}
+.admin-reservations small {display:block;color:var(--admin-muted);font-weight:400;margin-top:.2rem}
+.admin-reservations td:nth-child(3),.admin-reservations td:nth-child(4) {white-space:nowrap;font-variant-numeric:tabular-nums}
+.admin-booking-status {display:inline-block;padding:.22rem .6rem;border-radius:999px;background:#293648;color:#cfe2ff;white-space:nowrap}
+.admin-booking-status[data-completed=true] {background:#233c30;color:#b6e6c7}

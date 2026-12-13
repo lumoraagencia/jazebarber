@@ -1,6 +1,6 @@
 import {useEffect,useState,type FormEvent,type ReactNode} from 'react';
 import {ArrowUpRight,CalendarDays,Scissors,Users} from 'lucide-react';
-import {brazilNow,money} from './lib/catalog';
+import {brazilNow,isValidSlot,money,slots} from './lib/catalog';
 import './admin.css';
 
 type Service={id:string;name:string;short:string;description:string;cents:number;image:string;active:boolean;archived?:boolean};
@@ -10,6 +10,7 @@ type VipRequest={id:string;name:string;phone:string;status:'pending'|'approved';
 type WaitEntry={id:string;date:string;name:string;phone:string;priority:boolean};
 type Data={waitlist?:WaitEntry[];requests?:VipRequest[];services:Service[];plans:Plan[];clients:Client[];blocked:string[]};
 type Reservation={id:string;date:string;time:string;name:string};
+type Appointment=Reservation & {service:string;completed:boolean};
 class ApiError extends Error {
   constructor(readonly status:number,readonly data:{error?:string;reservations?:Reservation[]}){
     super(data.error || 'Confira os dados antes de continuar.');
@@ -35,7 +36,7 @@ const submit=(action:(values:FormData)=>void)=>(event:FormEvent<HTMLFormElement>
   action(new FormData(event.currentTarget));
 };
 const amount=(value:FormDataEntryValue|null)=>Math.round(Number(value)*100);
-const tabs=[{name:'Catálogo',icon:Scissors},{name:'Agenda',icon:CalendarDays},{name:'Planos e clientes VIP',icon:Users}] as const;
+const tabs=[{name:'Catálogo',icon:Scissors},{name:'Agenda',icon:CalendarDays},{name:'Planos e clientes VIP',icon:Users},{name:'Clientes',icon:CalendarDays}] as const;
 
 export default function Admin(){
   const [stage,setStage]=useState<'loading'|'login'|'password'|'ready'>('loading');
@@ -102,6 +103,10 @@ export default function Admin(){
             catch(error){if(error instanceof ApiError && error.data.reservations){confirm(error.data.reservations);throw new Error('Revise os horários reservados antes de bloquear.');}throw error;}
             confirm([]);
           },body.block?'Datas bloqueadas.':'Datas desbloqueadas.')}/>}
+          {tab===3&&<Appointments blocked={data.blocked} save={(route,body,done)=>run(async()=>{
+            await api(route,body);
+            done();
+          },route==='booking-move'?'Horário remarcado.':'Atendimento encerrado.')}/>}
           {tab===2&&<Vip data={data} generate={(phone,done)=>run(async()=>done((await api<{code:string}>('vip-code',{phone})).code))} save={(route,body,done)=>run(async()=>{await save(route,body);done?.();},'Alteração salva.')}/>}
         </fieldset>
       </>}
@@ -191,6 +196,108 @@ function Agenda({data,save,remove}:{data:Data;remove:(id:string)=>void;save:(bod
       </li>)}</ul></div>}
     <div className="admin-actions"><button disabled={!selected.length||!!reservations.length} onClick={()=>update(true)}>Bloquear datas</button>
       <button className="admin-secondary" disabled={!selected.length} onClick={()=>update(false)}>Liberar datas</button></div>
+  </section>;
+}
+
+const weekday=new Intl.DateTimeFormat('pt-BR',{weekday:'long',timeZone:'UTC'});
+const formatWeekday=(date:string)=>weekday.format(new Date(date+'T12:00:00Z'));
+function Appointments({blocked,save}:{blocked:string[];save:(route:string,body:unknown,done:()=>void)=>void}){
+  const [date,setDate]=useState(()=>brazilNow().date);
+  const [updated,setUpdated]=useState(0);
+  const [loaded,setLoaded]=useState<{date:string;updated:number;bookings?:Appointment[];error?:string}>();
+  const [edit,setEdit]=useState<{row:Appointment;action:'move'|'complete'}>();
+  const [destination,setDestination]=useState('');
+  const [availability,setAvailability]=useState<{date:string;occupied:string[];error?:string}>();
+  useEffect(()=>{
+    let active=true;
+    api<{bookings:Appointment[]}>('bookings?date='+encodeURIComponent(date))
+      .then(({bookings})=>{if(active)setLoaded({date,updated,bookings});})
+      .catch(error=>{if(active)setLoaded({date,updated,error:error.message});});
+    return ()=>{active=false;};
+  },[date,updated]);
+  useEffect(()=>{
+    if(!destination)return;
+    let active=true;
+    fetch('/api/availability?date='+encodeURIComponent(destination),{cache:'no-store'})
+      .then(async response=>{
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error??'Não foi possível carregar os horários.');
+        if(active)setAvailability({date:destination,occupied:data.occupied});
+      })
+      .catch(error=>{if(active)setAvailability({date:destination,occupied:[],error:error.message});});
+    return ()=>{active=false;};
+  },[destination]);
+  const day=loaded?.date===date && loaded.updated===updated?loaded:undefined;
+  const openTimes=availability?.date===destination && !availability.error && !blocked.includes(destination)
+    ?slots.filter(time=>isValidSlot(destination,time)&&!availability.occupied.includes(time)):[];
+  function showDate(value:string){
+    if(!value)return;
+    setDate(value);setEdit(undefined);setDestination('');
+  }
+  function advance(days:number){
+    const next=new Date(date+'T12:00:00Z');
+    next.setUTCDate(next.getUTCDate()+days);
+    showDate(next.toISOString().slice(0,10));
+  }
+  function mutate(route:string,body:unknown,nextDate=date){
+    save(route,body,()=>{showDate(nextDate);setUpdated(count=>count+1);});
+  }
+  return <section aria-labelledby="appointments-heading">
+    <h2 id="appointments-heading">Clientes</h2>
+    <p>Consulte os agendamentos do site, remarque horários e encerre os atendimentos.</p>
+    <div className="admin-reservations-toolbar admin-form">
+      <label>Data dos agendamentos<input type="date" value={date} onChange={event=>showDate(event.target.value)}/></label>
+      <div className="admin-actions">
+        <button className="admin-secondary" onClick={()=>advance(-1)}>Dia anterior</button>
+        <button className="admin-secondary" onClick={()=>showDate(brazilNow().date)}>Hoje</button>
+        <button className="admin-secondary" onClick={()=>advance(1)}>Próximo dia</button>
+        <button className="admin-secondary" onClick={()=>setUpdated(count=>count+1)}>Atualizar</button>
+      </div>
+    </div>
+    {edit&&<form className="admin-form admin-editor" key={edit.row.id+edit.action} onSubmit={submit(values=>{
+      const {id,date,time}=edit.row;
+      if(edit.action==='move')mutate('booking-move',{id,date,time,newDate:destination,newTime:values.get('time')},destination);
+      else mutate('booking-complete',{id,date,time});
+    })}>
+      <h3>{edit.action==='move'?'Remarcar':'Encerrar'} · {edit.row.name}</h3>
+      <p>Horário atual em {dateLabel(edit.row.date)}, às {edit.row.time}.</p>
+      {edit.action==='move'?<div className="admin-columns">
+        <label>Nova data<input type="date" value={destination} min={brazilNow().date} required onChange={event=>{
+          setAvailability(undefined);setDestination(event.target.value);
+        }}/></label>
+        <label>Novo horário<select name="time" key={destination} required defaultValue="" disabled={!openTimes.length}>
+          <option value="">Escolha um horário</option>{openTimes.map(time=><option key={time}>{time}</option>)}
+        </select></label>
+      </div>:<p>O atendimento ficará como encerrado no histórico.</p>}
+      {edit.action==='move'&&destination&&<p role="status">{blocked.includes(destination)?'Data bloqueada.':
+        availability?.date!==destination?'Carregando horários…':
+        availability.error??(!openTimes.length?'Nenhum horário livre nesta data.':'')}</p>}
+      <div className="admin-actions">
+        <button disabled={edit.action==='move'&&!openTimes.length}>{edit.action==='move'?'Confirmar novo horário':'Confirmar encerramento'}</button>
+        <button type="button" className="admin-secondary" onClick={()=>{setEdit(undefined);setDestination('');}}>Voltar</button>
+      </div>
+    </form>}
+    {!day&&<p role="status">Carregando agendamentos…</p>}
+    {day?.error&&<p role="alert">{day.error}</p>}
+    {day?.bookings&&!day.bookings.length&&<p className="admin-editor">Nenhum agendamento para {dateLabel(date)}.</p>}
+    {!!day?.bookings?.length&&<div className="admin-reservations" tabIndex={0} role="region" aria-label="Tabela de agendamentos">
+      <table>
+        <caption>{formatWeekday(date)} · {dateLabel(date)} · {day.bookings.length} {day.bookings.length===1?'agendamento':'agendamentos'}</caption>
+        <thead><tr><th scope="col">Cliente</th><th scope="col">Dia</th><th scope="col">Data</th><th scope="col">Horário</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead>
+        <tbody>{day.bookings.map(row=><tr key={row.id}>
+          <th scope="row">{row.name}<small>{row.service}</small></th>
+          <td>{formatWeekday(row.date)}</td><td>{dateLabel(row.date)}</td><td><strong>{row.time}</strong></td>
+          <td><span className="admin-booking-status" data-completed={row.completed}>{row.completed?'Encerrado':'Agendado'}</span></td>
+          <td>{!row.completed&&<div className="admin-actions">
+            <button className="admin-secondary" aria-label={'Remarcar '+row.name} onClick={()=>{
+              setDestination(row.date>=brazilNow().date?row.date:brazilNow().date);
+              setEdit({row,action:'move'});
+            }}>Remarcar</button>
+            <button className="admin-secondary" aria-label={'Encerrar '+row.name} onClick={()=>setEdit({row,action:'complete'})}>Encerrar</button>
+          </div>}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>}
   </section>;
 }
 

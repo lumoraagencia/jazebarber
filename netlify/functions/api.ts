@@ -1,6 +1,6 @@
 import {getStore} from '@netlify/blobs';
 import {isOpenDate,slots} from '../../lib/catalog';
-import {agendaWrite,bookingQuote,digest,existingBookings,failure,management,normalizePhone,readState,reply,trackUsage} from './management';
+import {agendaWrite,bookingQuote,cancelBooking,digest,existingBookings,failure,management,normalizePhone,readState,reply,resolveSlot,trackUsage} from './management';
 
 export async function handle(request:Request,store:any){
   const url=new URL(request.url);
@@ -34,7 +34,7 @@ export async function handle(request:Request,store:any){
     const {date,time}=body;
     const key='slots/'+date+'/'+time;
     const old=await store.getWithMetadata(key,{type:'json'});
-    if(old&&!old.data.cancelled)return reply({error:'Esse horário acabou de ser reservado. Escolha outro.'},409);
+    if(await resolveSlot(store,key,old?.data))return reply({error:'Esse horário acabou de ser reservado. Escolha outro.'},409);
     const id=crypto.randomUUID(),token=crypto.randomUUID()+crypto.randomUUID().replaceAll('-',''),cancelHash=digest(token);
     const record={id,date,time,serviceId:service.id,service:service.name,price:service.price,name,phone,vip:service.vip,
       cancelHash,createdAt:Date.now(),cancelled:false};
@@ -53,10 +53,7 @@ export async function handle(request:Request,store:any){
   if(typeof body.id!=='string'||!/^[a-f0-9-]{68}$/.test(body.id))return reply({error:'Link de cancelamento inválido.'},400);
   const pointer=await store.get('tokens/'+digest(body.id),{type:'json'});
   if(!pointer)return reply({cancelled:false});
-  const current=await store.getWithMetadata(pointer.key,{type:'json'});
-  if(!current||current.data.id!==pointer.id||current.data.cancelled)return reply({cancelled:false});
-  const saved=await store.setJSON(pointer.key,{...current.data,cancelled:true},{onlyIfMatch:current.etag});
-  return reply({cancelled:saved.modified});
+  return cancelBooking(store,pointer);
 }
 
 export default async function handler(request:Request){
